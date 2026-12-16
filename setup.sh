@@ -9,6 +9,8 @@ OC_CONFIG="$CONFIG_HOME/opencode"
 DESKTOP_DIR="$CONFIG_HOME/ai.opencode.desktop"
 DESKTOP_SETTINGS="$DESKTOP_DIR/opencode.settings"
 DESKTOP_TEMPLATE="$REPO_DIR/desktop.settings.json"
+DESKTOP_DB="$DESKTOP_DIR/drafts.sqlite"
+DESKTOP_UI_TEMPLATE="$REPO_DIR/desktop.ui-settings.json"
 
 ENTRIES=(cli.json commands skills)
 DRY_RUN=0
@@ -21,7 +23,8 @@ usage() {
 Usage: $(basename "$0") [options]
 
 Symlinks config entries from $REPO_DIR into $OC_CONFIG and merges
-OpenCode Desktop appearance settings into $DESKTOP_SETTINGS.
+OpenCode Desktop appearance/UI settings into $DESKTOP_DIR (close
+OpenCode Desktop before running).
 
 Options:
   -n, --dry-run     show actions without changing anything
@@ -132,6 +135,137 @@ reset_desktop_theme() {
   return 0
 }
 
+merge_desktop_ui_settings() {
+  local template="$DESKTOP_UI_TEMPLATE"
+  local db="$DESKTOP_DB"
+  [ -f "$template" ] || return 0
+  if [ ! -f "$db" ]; then
+    echo "warning: $db not found; start and close OpenCode Desktop once, then rerun" >&2
+    return 0
+  fi
+  if [ "$DRY_RUN" = 1 ]; then
+    python3 - "$template" "$db" dry-run <<'PY'
+import json, sqlite3, sys
+
+template_path, db_path, mode = sys.argv[1], sys.argv[2], sys.argv[3]
+
+def load_template(path):
+    with open(path) as f:
+        return json.load(f)
+
+def merge(base, patch):
+    if isinstance(base, dict) and isinstance(patch, dict):
+        out = dict(base)
+        for key, value in patch.items():
+            out[key] = merge(base.get(key), value) if key in base else value
+        return out
+    return patch
+
+template = load_template(template_path)
+conn = sqlite3.connect(db_path)
+row = conn.execute(
+    "SELECT value FROM state WHERE name=? AND key=?",
+    ("default.dat", "settings.v3"),
+).fetchone()
+conn.close()
+current = json.loads(row[0]) if row else {}
+merged = merge(current, template)
+if merged == current:
+    print("  [dry-run] desktop UI settings already up to date")
+else:
+    print(f"  [dry-run] would merge desktop UI settings into {db_path} (default.dat/settings.v3)")
+PY
+    return 0
+  fi
+
+  local rc=0
+  python3 - "$template" "$db" check <<'PY' || rc=$?
+import json, sqlite3, sys
+
+template_path, db_path, mode = sys.argv[1], sys.argv[2], sys.argv[3]
+
+def load_template(path):
+    with open(path) as f:
+        return json.load(f)
+
+def merge(base, patch):
+    if isinstance(base, dict) and isinstance(patch, dict):
+        out = dict(base)
+        for key, value in patch.items():
+            out[key] = merge(base.get(key), value) if key in base else value
+        return out
+    return patch
+
+template = load_template(template_path)
+conn = sqlite3.connect(db_path)
+row = conn.execute(
+    "SELECT value FROM state WHERE name=? AND key=?",
+    ("default.dat", "settings.v3"),
+).fetchone()
+conn.close()
+current = json.loads(row[0]) if row else {}
+merged = merge(current, template)
+sys.exit(10 if merged != current else 0)
+PY
+  if [ "$rc" = 10 ] && desktop_running; then
+    echo "warning: OpenCode Desktop is running and its UI settings need updating." >&2
+    echo "         Close OpenCode Desktop, then rerun this script." >&2
+    return 1
+  elif [ "$rc" != 0 ] && [ "$rc" != 10 ]; then
+    echo "warning: failed to inspect desktop UI settings in $db" >&2
+    return 1
+  fi
+  if [ "$rc" = 0 ]; then
+    echo "desktop UI settings already up to date"
+    return 0
+  fi
+
+  echo "backing up $db -> $BACKUP_DIR/desktop-drafts.sqlite"
+  run mkdir -p "$BACKUP_DIR"
+  python3 - "$template" "$db" "$BACKUP_DIR/desktop-drafts.sqlite" apply <<'PY'
+import json, os, sqlite3, sys, time
+
+template_path, db_path, backup_path, mode = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+
+def load_template(path):
+    with open(path) as f:
+        return json.load(f)
+
+def merge(base, patch):
+    if isinstance(base, dict) and isinstance(patch, dict):
+        out = dict(base)
+        for key, value in patch.items():
+            out[key] = merge(base.get(key), value) if key in base else value
+        return out
+    return patch
+
+template = load_template(template_path)
+os.makedirs(os.path.dirname(backup_path), exist_ok=True)
+conn = sqlite3.connect(db_path)
+backup = sqlite3.connect(backup_path)
+with backup:
+    conn.backup(backup)
+backup.close()
+
+row = conn.execute(
+    "SELECT value FROM state WHERE name=? AND key=?",
+    ("default.dat", "settings.v3"),
+).fetchone()
+current = json.loads(row[0]) if row else {}
+merged = merge(current, template)
+value = json.dumps(merged, separators=(",", ":"), ensure_ascii=False)
+now_ms = int(time.time() * 1000)
+with conn:
+    conn.execute(
+        "INSERT INTO state (name, key, value, updated_at) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT(name, key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+        ("default.dat", "settings.v3", value, now_ms),
+    )
+conn.close()
+print(f"merged desktop UI settings -> {db_path} (default.dat/settings.v3)")
+PY
+}
+
 echo "==> OpenCode config"
 run mkdir -p "$OC_CONFIG"
 for entry in "${ENTRIES[@]}"; do
@@ -188,6 +322,9 @@ else:
         f.write("\n")
     os.replace(tmp, settings_path)
 PY
+    if ! merge_desktop_ui_settings; then
+      exit 1
+    fi
   fi
 fi
 

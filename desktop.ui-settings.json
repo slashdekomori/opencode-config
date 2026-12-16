@@ -1,0 +1,70 @@
+{
+  "general": {
+    "timelineDetail": {
+      "shell": {
+        "placement": "grouped",
+        "details": "collapsed"
+      },
+      "edit": {
+        "placement": "grouped",
+        "details": "collapsed"
+      },
+      "thinking": {
+        "placement": "grouped",
+        "details": "collapsed"
+      },
+      "subagents": {
+        "placement": "separate"
+      },
+      "notices": {
+        "placement": "grouped"
+      },
+      "tools": {
+        "placement": "grouped"
+      },
+      "commentary": {
+        "placement": "separate"
+      }
+    },
+    "showCustomAgents": true,
+    "showTurnDiffs": true,
+    "backgroundActivity": "left",
+    "timelineWidth": "comfortable",
+    "foldUserMessages": false,
+    "wrapCodeBlocks": false,
+    "tabGroups": false,
+    "sharedSidePanel": false,
+    "sidebarOrganize": "list",
+    "mobileTitlebarPosition": "top",
+    "followUpBehavior": "steer",
+    "questionSubmitKey": "enter"
+  },
+  "appearance": {
+    "fontSize": 14,
+    "mono": "",
+    "sans": "",
+    "terminal": "",
+    "tabLayout": "vertical",
+    "reduceMotion": "system"
+  },
+  "notifications": {
+    "agent": true,
+    "permissions": true,
+    "questions": true,
+    "errors": false
+  },
+  "sounds": {
+    "agentEnabled": true,
+    "agent": "bip-bop-05",
+    "permissionsEnabled": true,
+    "permissions": "bip-bop-01",
+    "questionsEnabled": true,
+    "questions": "bip-bop-01",
+    "errorsEnabled": true,
+    "errors": "alert-03",
+    "interfaceEnabled": true
+  },
+  "workspaces": {
+    "defaultDestination": "local"
+  }
+}
