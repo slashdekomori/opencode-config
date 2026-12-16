@@ -1,0 +1,35 @@
+# opencode-config
+
+Personal OpenCode config: appearance/UX settings, skills, commands, and desktop settings.
+Linked into `~/.config/opencode` by symlinks, so edits in the repo apply live.
+
+## Install
+
+```bash
+git clone <url> ~/Projects/opencode-config
+cd ~/Projects/opencode-config
+./setup.sh --dry-run
+./setup.sh
+```
+
+`setup.sh` symlinks `cli.json`, `commands/`, and `skills/` into `~/.config/opencode/` (backing up existing files to
+`~/.config/opencode-backups/<timestamp>/`) and merges desktop appearance keys from `desktop.settings.json` into
+`~/.config/ai.opencode.desktop/opencode.settings`, keeping the machine's `windowIds`.
+
+Options: `--dry-run`, `--uninstall`, `--no-desktop`.
+
+## Per-machine (not synced)
+
+- `~/.config/opencode/service.json`
+- `~/.config/opencode/opencode.json(c)`, `package.json`, `node_modules/`
+- `~/.local/share/opencode/` (`opencode.db`, logs, snapshots, shell)
+- `~/.config/ai.opencode.desktop/` other than `opencode.settings` (`window-state-*.json`, caches, Cookies, drafts)
+- Credentials: `opencode auth login` or `opencode auth import < auth.json`
+- Plugins: `opencode plugin add <name>`
+
+## Contents
+
+- `cli.json` — TUI + Desktop appearance/UX (theme, diffs, session, animations, tabs, scroll, prompt, attention, terminal)
+- `skills/` — `repo-docs`, `wrap`, `unslop` (CC-BY-4.0, Damir Sokolovsky)
+- `commands/wrap.md` — `/wrap` slash command
+- `desktop.settings.json` — desktop appearance subset
