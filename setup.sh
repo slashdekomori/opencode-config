@@ -89,6 +89,49 @@ link_entry() {
   run ln -sfn "$src" "$dst"
 }
 
+desktop_running() {
+  if pgrep -u "$USER" -f 'opencode-desktop/app\.asar' >/dev/null 2>&1; then
+    return 0
+  fi
+  if [ -L "$DESKTOP_DIR/SingletonLock" ]; then
+    lock_target="$(readlink "$DESKTOP_DIR/SingletonLock" 2>/dev/null || true)"
+    pid="${lock_target##*-}"
+    case "$pid" in
+      ''|*[!0-9]*) ;;
+      *) kill -0 "$pid" 2>/dev/null && return 0 ;;
+    esac
+  fi
+  return 1
+}
+
+reset_desktop_theme() {
+  local dir="$DESKTOP_DIR/Local Storage"
+  if [ ! -d "$dir" ]; then
+    return 0
+  fi
+  # Desktop stores theme overrides in localStorage (theme-id/color-scheme + cached CSS).
+  # Remote/default appearance uses no override, i.e. built-in oc-2 theme + system scheme.
+  if ! grep -rlaq 'opencode-theme-id' "$dir" 2>/dev/null; then
+    return 0
+  fi
+  if [ "$DRY_RUN" = 1 ]; then
+    echo "  [dry-run] would back up and remove $dir (stored desktop theme override)"
+    echo "  [dry-run] would remove stale singleton lock if present"
+    return 0
+  fi
+  if desktop_running; then
+    return 1
+  fi
+  echo "backing up $dir -> $BACKUP_DIR/desktop-local-storage"
+  mkdir -p "$BACKUP_DIR" || return 1
+  cp -a "$dir" "$BACKUP_DIR/desktop-local-storage" || return 1
+  rm -rf "$dir" || return 1
+  if [ -L "$DESKTOP_DIR/SingletonLock" ]; then
+    rm -f "$DESKTOP_DIR/SingletonLock" || return 1
+  fi
+  return 0
+}
+
 echo "==> OpenCode config"
 run mkdir -p "$OC_CONFIG"
 for entry in "${ENTRIES[@]}"; do
@@ -97,6 +140,11 @@ done
 
 if [ "$WITH_DESKTOP" = 1 ]; then
   echo "==> OpenCode Desktop appearance"
+  if ! reset_desktop_theme; then
+    echo "warning: OpenCode Desktop is running and has stored theme overrides." >&2
+    echo "         Close OpenCode Desktop, then rerun this script to reset its theme to the default (oc-2/system)." >&2
+    exit 1
+  fi
   if ! command -v python3 >/dev/null 2>&1; then
     echo "warning: python3 not found, skipping desktop settings merge" >&2
   else

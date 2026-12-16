@@ -16,6 +16,12 @@ cd ~/Projects/opencode-config
 `~/.config/opencode-backups/<timestamp>/`) and merges desktop appearance keys from `desktop.settings.json` into
 `~/.config/ai.opencode.desktop/opencode.settings`, keeping the machine's `windowIds`.
 
+Desktop stores its theme overrides (`opencode-theme-id`, `opencode-color-scheme`, cached theme CSS) in
+`~/.config/ai.opencode.desktop/Local Storage` LevelDB, which overrides `opencode.settings` / defaults. If those keys
+exist, `setup.sh` backs up and removes `Local Storage` so the desktop falls back to built-in `oc-2` + `system` (same as
+default/remote setup). This requires closing OpenCode Desktop first; the script exits with a warning while it is running.
+Restart the desktop app after running `setup.sh` to see the new appearance.
+
 Options: `--dry-run`, `--uninstall`, `--no-desktop`.
 
 ## Per-machine (not synced)
