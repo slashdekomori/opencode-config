@@ -12,7 +12,7 @@ cd ~/Projects/opencode-config
 ./setup.sh
 ```
 
-`setup.sh` symlinks `cli.json`, `commands/`, and `skills/` into `~/.config/opencode/` (backing up existing files to
+`setup.sh` symlinks `cli.json`, `commands/`, `skills/`, and `AGENTS.md` into `~/.config/opencode/` (backing up existing files to
 `~/.config/opencode-backups/<timestamp>/`) and merges desktop appearance keys from `desktop.settings.json` into
 `~/.config/ai.opencode.desktop/opencode.settings`, keeping the machine's `windowIds`.
 
@@ -42,6 +42,7 @@ Options: `--dry-run`, `--uninstall`, `--no-desktop`.
 ## Contents
 
 - `cli.json` — TUI + Desktop appearance/UX (theme, diffs, session, animations, tabs, scroll, prompt, attention, terminal)
+- `AGENTS.md` — global token-discipline and clarify-before-acting instructions
 - `skills/` — `repo-docs`, `wrap`, `unslop` (CC-BY-4.0, Damir Sokolovsky)
 - `commands/wrap.md` — `/wrap` slash command
 - `desktop.settings.json` — desktop appearance subset (`opencode.settings`)

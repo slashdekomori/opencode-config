@@ -12,7 +12,7 @@ DESKTOP_TEMPLATE="$REPO_DIR/desktop.settings.json"
 DESKTOP_DB="$DESKTOP_DIR/drafts.sqlite"
 DESKTOP_UI_TEMPLATE="$REPO_DIR/desktop.ui-settings.json"
 
-ENTRIES=(cli.json commands skills)
+ENTRIES=(cli.json commands skills AGENTS.md)
 DRY_RUN=0
 UNINSTALL=0
 WITH_DESKTOP=1
